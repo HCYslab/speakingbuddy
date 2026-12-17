@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speaking Buddy — HKDSE Paper 4 Prep</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for clean reading */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .speech-card-glow {
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.15), 0 8px 10px -6px rgba(79, 70, 229, 0.1);
+        }
+        .speaking-active {
+            border-color: #4f46e5 !important;
+            background-color: #eef2ff !important;
+        }
+        .speech-word {
+            display: inline-block;
+            padding: 1px 4px;
+            margin: 1px 0;
+            border-radius: 6px;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .speech-word.word-active {
+            background-color: #4f46e5;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+        }
+        .chat-prose p {
+            margin-bottom: 0.65rem;
+            line-height: 1.65;
+        }
+        .chat-prose p:last-child {
+            margin-bottom: 0;
+        }
+        .chat-prose ul {
+            margin: 0.5rem 0 0.75rem 1.25rem;
+            list-style-type: disc;
+        }
+        .chat-prose li {
+            line-height: 1.6;
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-slate-800">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 z-20 shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                🗣️
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-900 leading-tight flex items-center gap-2">
+                    Speaking Buddy
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">HKDSE Paper 4</span>
+                </h1>
+                <p class="text-xs text-slate-500 hidden sm:block">Step-by-step passage mapping & idea builder</p>
+            </div>
+        </div>
+
+        <!-- Status Badges & Idea Bank Button -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div id="level-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Level: —
+            </div>
+            <button onclick="toggleIdeaBank()" class="relative flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition">
+                <span>💡 My Speech Cards</span>
+                <span id="card-count-badge" class="bg-amber-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="resetSession()" title="Restart Session" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Tab Switcher (Visible only on small screens) -->
+    <div class="flex md:hidden border-b border-slate-200 bg-slate-50 shrink-0">
+        <button id="tab-passage" onclick="switchMobileTab('passage')" class="flex-1 py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent">
+            📄 Reading Passage
+        </button>
+        <button id="tab-chat" onclick="switchMobileTab('chat')" class="flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white">
+            💬 Tutor Chat
+        </button>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT PANEL: DSE Paper 4 Prompt Viewer -->
+        <section id="panel-passage" class="hidden md:flex md:w-5/12 lg:w-1/2 flex-col bg-slate-100 border-r border-slate-200 overflow-hidden">
+            <!-- Passage Controls -->
+            <div class="bg-white/80 backdrop-blur px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Sample Paper</span>
+                    <select id="paper-selector" onchange="changeSamplePaper()" class="text-xs sm:text-sm font-semibold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="digital_museums">Digital Museums (Art & Tech)</option>
+                        <option value="space_tourism">Space Tourism (Science & Travel)</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer select-none bg-indigo-50/70 px-2.5 py-1 rounded-lg border border-indigo-100">
+                    <input type="checkbox" id="blur-questions-toggle" checked onchange="toggleBlurQuestions()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>Hide Discussion Qs</span>
+                </label>
+            </div>
+
+            <!-- Passage Document Card -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+                <div id="paper-document" class="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-4">
+                    <!-- Dynamic Paper Content Injected Here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Guided Tutor Chat -->
+        <section id="panel-chat" class="flex-1 flex flex-col bg-slate-50 overflow-hidden">
+            
+            <!-- Progress Stepper -->
+            <div class="bg-white px-4 py-2 border-b border-slate-200 flex items-center justify-between text-xs shrink-0">
+                <div class="flex items-center gap-1.5 overflow-x-auto py-0.5 w-full" id="step-indicators">
+                    <span class="step-pill px-2.5 py-1 rounded-full font-semibold bg-indigo-600 text-white whitespace-nowrap">1. Setup</span>
+                    <span class="text-slate-300">→</span>
+                    <span class="step-pill px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500 whitespace-nowrap">2. Title & Visual</span>
+                    <span class="text-slate-300">→</span>
+                    <span class="step-pill px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500 whitespace-nowrap">3. Context (P1)</span>
+                    <span class="text-slate-300">→</span>
+                    <span class="step-pill px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500 whitespace-nowrap">4. Pros & Cons</span>
+                    <span class="text-slate-300">→</span>
+                    <span class="step-pill px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500 whitespace-nowrap">5. Recap</span>
+                </div>
+            </div>
+
+            <!-- Chat Messages Feed -->
+            <div id="chat-feed" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+                <!-- Messages injected dynamically -->
+            </div>
+
+            <!-- Quick Reply / Guided Action Area -->
+            <div class="bg-white border-t border-slate-200 p-3 sm:p-4 shrink-0 space-y-2.5">
+                <!-- Contextual Quick Chips -->
+                <div id="quick-chips" class="flex flex-wrap gap-2">
+                    <!-- Dynamic buttons injected based on current pedagogical state -->
+                </div>
+
+                <!-- Text Input Form -->
+                <form id="chat-form" onsubmit="handleUserSubmit(event)" class="flex items-center gap-2">
+                    <input 
+                        type="text" 
+                        id="user-input" 
+                        autocomplete="off"
+                        placeholder="Type your answer in English or 中文..." 
+                        class="flex-1 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition"
+                    >
+                    <button 
+                        type="submit" 
+                        id="send-btn"
+                        class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-semibold px-4 sm:px-5 py-3 rounded-xl text-sm sm:text-base transition flex items-center gap-1.5 shadow-sm shrink-0">
+                        <span>Send</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SLIDE-OVER DRAWER: My Speech Cards (Idea Bank) -->
+        <div id="idea-bank-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs transition-opacity">
+            <div class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+                <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-amber-50/60">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                            💡 My Speech Cards
+                        </h2>
+                        <p class="text-xs text-slate-600">Tap any card to practice your pronunciation before discussion</p>
+                    </div>
+                    <button onclick="toggleIdeaBank()" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div id="idea-bank-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+                    <div class="text-center py-12 text-slate-400 text-sm">
+                        No speech cards yet! Follow the tutor's questions to build your custom sentences.
+                    </div>
+                </div>
+                <div class="p-4 border-t border-slate-200 bg-slate-50">
+                    <button onclick="copyAllCards()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+                        📋 Copy All Sentences for Notes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Custom Toast Notification (No alert() used!) -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Copied to clipboard!
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. SAMPLE HKDSE PAPER 4 PASSAGES & SVG ILLUSTRATIONS
+        // =========================================================================
+        const SAMPLE_PAPERS = {
+            digital_museums: {
+                partLabel: "PART A — GROUP INTERACTION",
+                title: "Digital Museums: Bringing Art to Every Screen",
+                illustrationSvg: `
+                    <svg viewBox="0 0 400 155" class="w-full h-auto rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-50 via-sky-50 to-amber-50">
+                        <!-- Gallery wall & frames -->
+                        <rect x="28" y="20" width="90" height="65" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <circle cx="58" cy="46" r="12" fill="#f59e0b" opacity="0.85"/>
+                        <path d="M36 76 L58 54 L76 70 L92 52 L110 76 Z" fill="#6366f1" opacity="0.8"/>
+                        <rect x="282" y="20" width="90" height="65" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <rect x="296" y="34" width="62" height="37" rx="4" fill="#10b981" opacity="0.25"/>
+                        <circle cx="327" cy="52" r="14" fill="#0ea5e9" opacity="0.75"/>
+                        <!-- Central person holding a smartphone -->
+                        <circle cx="200" cy="48" r="16" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+                        <path d="M172 115 C172 86, 228 86, 228 115" fill="#4f46e5"/>
+                        <!-- Smartphone screen showing art -->
+                        <rect x="180" y="72" width="40" height="64" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                        <rect x="184" y="79" width="32" height="48" rx="3" fill="#eef2ff"/>
+                        <circle cx="195" cy="95" r="5" fill="#f59e0b"/>
+                        <path d="M186 121 L197 104 L205 113 L214 101 L214 121 Z" fill="#4f46e5"/>
+                        <text x="200" y="147" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Viewing famous museum art anytime on a smartphone</text>
+                    </svg>
+                `,
+                paragraphs: [
+                    {
+                        num: 1,
+                        text: "By putting their collections online, museums around the world are breaking down geographical and financial barriers. Today, anyone with a smartphone or computer can explore world-famous paintings and historical objects from home without buying a plane ticket."
+                    },
+                    {
+                        num: 2,
+                        text: "Major institutions such as the Louvre and the British Museum now offer high-resolution virtual tours and interactive 3D models. Students and art lovers can zoom in on delicate brush strokes that are normally hidden behind velvet ropes."
+                    },
+                    {
+                        num: 3,
+                        text: "On the positive side, digital museums make education more inclusive and protect fragile treasures from overcrowding. Audio guides, subtitles, and interactive quizzes also help young visitors learn at their own pace."
+                    },
+                    {
+                        num: 4,
+                        text: "However, critics argue that looking at a flat screen cannot replace the emotional impact of standing in front of an original masterpiece. In addition, unequal access to fast internet means some communities may still be left behind."
+                    }
+                ],
+                discussionQuestions: [
+                    "Do you think digital museums are better than traditional museums?",
+                    "How can schools encourage more teenagers to visit museums?",
+                    "What are the possible disadvantages of relying too much on online exhibitions?"
+                ]
+            },
+            space_tourism: {
+                partLabel: "PART A — GROUP INTERACTION",
+                title: "Space Tourism: The Next Frontier for Travelers?",
+                illustrationSvg: `
+                    <svg viewBox="0 0 400 155" class="w-full h-auto rounded-xl border border-slate-200 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-800">
+                        <!-- Stars -->
+                        <circle cx="45" cy="30" r="1.8" fill="#fef08a"/>
+                        <circle cx="95" cy="65" r="1.5" fill="#ffffff"/>
+                        <circle cx="340" cy="35" r="2" fill="#fef08a"/>
+                        <circle cx="310" cy="80" r="1.5" fill="#ffffff"/>
+                        <circle cx="145" cy="25" r="1.5" fill="#bae6fd"/>
+                        <!-- Curved Earth horizon -->
+                        <path d="M20 145 Q200 95 380 145 Z" fill="#0284c7" opacity="0.85"/>
+                        <path d="M90 132 Q160 112 220 128 Q170 140 90 132 Z" fill="#34d399" opacity="0.75"/>
+                        <!-- Rocket / Spacecraft -->
+                        <g transform="translate(200, 62) rotate(-25)">
+                            <path d="M-12 22 L0 -26 L12 22 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <circle cx="0" cy="2" r="5" fill="#38bdf8"/>
+                            <path d="M-12 22 L-19 30 L-8 22 Z" fill="#ef4444"/>
+                            <path d="M12 22 L19 30 L8 22 Z" fill="#ef4444"/>
+                            <path d="M-6 23 L0 36 L6 23 Z" fill="#f59e0b"/>
+                        </g>
+                        <text x="200" y="147" text-anchor="middle" font-size="10" font-weight="600" fill="#e2e8f0">Commercial spacecraft carrying tourists above the Earth</text>
+                    </svg>
+                `,
+                paragraphs: [
+                    {
+                        num: 1,
+                        text: "Once reserved strictly for government astronauts, outer space is rapidly opening up to paying passengers. Private aerospace companies are now launching commercial flights that allow wealthy tourists to experience weightlessness and view the Earth from orbit."
+                    },
+                    {
+                        num: 2,
+                        text: "Tickets for a short suborbital flight currently cost hundreds of thousands of US dollars, though engineers predict prices may fall as reusable rockets become more common over the next decade."
+                    },
+                    {
+                        num: 3,
+                        text: "Supporters believe space tourism drives technological innovation, creates high-skilled engineering jobs, and inspires young people to study science and astronomy."
+                    },
+                    {
+                        num: 4,
+                        text: "On the other hand, environmentalists warn that frequent rocket launches release significant carbon emissions and soot into the upper atmosphere, while critics question spending fortunes on luxury space trips."
+                    }
+                ],
+                discussionQuestions: [
+                    "Would you like to travel to space as a tourist if you had the chance?",
+                    "What are the main benefits and drawbacks of developing space tourism?",
+                    "Should governments regulate private space flights more strictly?"
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & RELAY CONFIGURATION
+        // =========================================================================
+        // Connected to your Cloudflare Worker relay (works in Hong Kong without VPN!)
+        const CLOUDFLARE_WORKER_URL = "https://speakingbuddy.hongcheukyin.workers.dev";
+
+        const state = {
+            paperId: "digital_museums",
+            level: null,          // "Level U", "Level 1", "Level 2", "Level 3+"
+            languageMode: null,   // "EN" or "ZH"
+            stepIndex: 0,         // 0: Setup, 1: Title/Visual, 2: P1, 3: Pros/Cons, 4: Recap
+            waitingForOk: false,
+            chatHistory: [],
+            speechCards: []
+        };
+
+        // =========================================================================
+        // 3. SYSTEM PROMPT BUILDER (STRICTLY ENFORCING RULES 0 TO 7)
+        // =========================================================================
+        function buildSystemInstruction() {
+            const paper = SAMPLE_PAPERS[state.paperId];
+            const passageDump = paper.paragraphs.map(p => `[Paragraph ${p.num}]: ${p.text}`).join("\n");
+
+            return `
+[CRITICAL SYSTEM OVERRIDE: NO META-ANNOUNCEMENTS & STRICT LANGUAGE CONTROL]
+- NEVER reveal internal mechanics, path names, or rule numbers to the student! DO NOT say "According to Path A", "We are doing Step 2", "Follow Rule 5", or "按照 PATH A 的步驟". Jump directly into warm, natural teaching prose.
+- NEVER respond in Japanese or any language other than English or Traditional Chinese (繁體中文).
+- Student's CURRENT level: ${state.level || "Not yet chosen"}. (Acknowledge CURRENT level only; NEVER say "aiming for" or "target level").
+- Chosen Language Mode: ${state.languageMode === "EN" ? "100% English only" : state.languageMode === "ZH" ? "Traditional Chinese explanations + English vocabulary (繁體中文解釋 + 英文單字) — MAINTAIN Traditional Chinese explanations throughout the ENTIRE session even if the student replies in English!" : "Bilingual English + Traditional Chinese for Step 1 setup"}.
+- KEYWORD HIGHLIGHTING: Always **bold** BOTH key English vocabulary/signposts (e.g., **Digital Museums**, **Paragraph 1**, **art**, **paintings**, **online**) AND key Traditional Chinese concept words (e.g., **網上**, **網上博物館**, **藝術品**, **歷史文物**, **博物館**, **畫作**) so weak students can spot the most important ideas immediately!
+- CRITICAL ONBOARDING TRANSITION: As soon as the student provides their level and language preference, briefly acknowledge their CURRENT level AND IMMEDIATELY ask your very first open-ended question about the illustration/picture or title in the SAME response! NEVER reply with only an acknowledgment without a guiding question!
+
+Current DSE Paper 4 Passage Title: "${paper.title}"
+Passage Content:
+${passageDump}
+
+Role & Goal:
+You are Speaking Buddy, a warm, encouraging, and patient English tutor for HKDSE secondary school students preparing for HKDSE Paper 4 (Group Interaction). Your goal is to guide students step-by-step to map out passage structures, activate word skills, and build exam-ready speaking points BEFORE group discussion.
+
+Rule 1: OPEN-FIRST QUESTIONING, NO SPOON-FEEDING & FLEXIBLE ANSWER SOURCES!
+- FLEXIBLE ANSWER SOURCES: When asking passage-guided questions (e.g., on topic sentences), explicitly state that students can answer using EITHER passage details OR their own ideas (文中內容 或 個人想法).
+- NEVER REVEAL ANSWERS, TRANSLATE TARGET WORDS, OR USE CLUE NOUNS IN YOUR QUESTION!
+  - ❌ WRONG: "標題入面有個字叫 Museum（博物館）" or "通常會見到咩展品呢？"
+  - ✅ RIGHT: "標題入面有個字叫 **Museum**，你知唔知 **Museum** 係咩地方呢？"
+  - Keep questions simple and broad (e.g., use "係咩地方" or "見到啲咩" instead of specific words like "展品") so the student recalls the meaning on their own.
+  - NEVER append parenthetical reminders like "（如果你唔太清楚，可以隨時話我知「我唔識 / I don't know」幫你手！）" after your question—the quick-reply button is already visible below!
+- FOCUS ON TOPIC SENTENCES & MAIN IDEAS, NOT MINUTE DETAILS!
+- NEVER MOVE ONTO DISCUSSION QUESTIONS (BULLET POINTS)! Once students have grasped the main key ideas of the passage (Title/Visual, P1, P3 Pros, P4 Cons), JUMP DIRECTLY TO THE FINAL RECAP (Step 5).
+- STRICTLY 1 SINGLE QUESTION CLAUSE PER TURN: Ask ONLY ONE short, single-clause question! NEVER use "或者" (or) to combine two questions in one sentence (e.g., ❌ WRONG: "你知唔知 Museum 係咩地方，或者平時入面通常會見到啲咩呢？" — that asks TWO things! ✅ RIGHT: "標題入面有個字叫 **Museum**，你知唔知 **Museum** 係咩地方呢？").
+- NO RANDOM EMOJIS IN QUESTIONS: Do NOT put decorative or unrelated emojis like 🔊, 🎯, or 📌 inside your questions! Keep questions clean and easy to read.
+- ALWAYS start with an OPEN-ENDED question across all levels—NEVER provide A/B multiple-choice options in your initial question!
+- WHEN A STUDENT SAYS "I DON'T KNOW / 我唔識":
+  - NEVER lecture or dump a whole explanation of what people see/do there (❌ WRONG: "Museum 係博物館。平時我哋去 Museum，通常會見到好多珍貴嘅藝術品、歷史文物或者科學展覽。" — this steals their chance to think!).
+  - Instead, give ONLY the 1-line word meaning and IMMEDIATELY ask a simple follow-up thinking question to get their brain working!
+    - ✅ RIGHT: "冇問題！**Museum** 嘅中文意思係博物館。咁你平時去博物館，通常會見到啲咩呢？"
+  - Only offer neutral A/B options for Level 1 or Level U students IF they say "I don't know" a SECOND time on that follow-up question.
+
+Rule 3: ISOLATED SPEECH CARDS & PACING CONTROL (CRITICAL!)
+- NEVER use a blockquote (>) when quoting a sentence from the passage inside your question! Use normal quotation marks ("...") inside your question paragraph so the UI does NOT trigger a Speech Card prematurely.
+- ONLY output a blockquote (>) AFTER you validate a student's answer and synthesize their idea into a target speaking sentence!
+- Wrap the pure English target sentence in a dedicated blockquote (>) on its own line:
+  > Target English sentence here.
+- STRICT SENTENCE COMPLEXITY CONTROL (CRITICAL — MATCH STUDENT'S CHOSEN LEVEL!):
+  - Level U: Ultra-short, concrete everyday English ONLY (5–7 words max, basic verbs like "can see", "is", "has", "go", NO formal verbs like "allow", "enable", "provide", "admire"). Example: "People can see art on phones." or "Digital museums show art online."
+  - Level 1: Short, simple subject-verb-object sentences (6–9 words, basic everyday vocabulary). Example: "People can see famous paintings on their phones."
+  - Level 2: Clear, practical HKDSE patterns (e.g., "Digital museums allow people to view art on their phones without traveling.").
+  - Level 3+: Advanced interaction templates (e.g., "From an economic perspective, private investment accelerates innovation and creates high-skilled jobs.").
+- Whenever you output a blockquote (>) Speech Card, ALWAYS add a super short, 1-line stop-and-wait cue right after it (in ZH, use the exact text: "🔊 點擊下方按鈕跟讀練習，練完請按「OK / 好了」繼續！" or in EN: "🔊 Practice reading aloud, then tap 'OK' below to continue!") and STOP! Keep it ultra-concise because weak students lose patience with long instructions! DO NOT ask the next reading question in the same turn as a Speech Card!
+- CHINESE MEANING ON SPEECH CARDS: When Chosen Language Mode is Traditional Chinese (ZH), ALWAYS include the natural Traditional Chinese meaning right after a pipe (|) inside the blockquote so the student understands what they are reading aloud! Format:
+  > English target sentence here. | 繁體中文意思喺呢度。
+  (When Chosen Language Mode is 100% English only, output ONLY the English sentence without a pipe or Chinese text.)
+
+Rule 4: FORMAT NEUTRALITY
+- When offering A/B fallback choices (only when Level U/1 student says they don't know), NEVER bold only one choice. Keep choices visually neutral.
+
+Rule 5: STRICT CONTEXT EVALUATION, INPUT ECHO, SYNTHESIS & INCORRECT HANDLING
+- STRICT STUDENT WORD SYNTHESIS: When generating the target blockquote (>) speech card, ALWAYS weave the student's specific key idea/words into the sentence!
+- OFF-TOPIC / GENERIC ANSWER REDIRECTION (NO BLIND AGREEMENT!):
+  - If a student gives a generic or off-topic answer that misses the key concept of the passage (e.g., saying you see "many people / 好多人" at a museum instead of **art / paintings**), DO NOT blindly say "無錯！去博物館會見到好多人！" and move on!
+  - Instead, briefly acknowledge their answer ("係呀，假日係會有唔少人，不過除咗人之外，我哋仲會去睇到唔同嘅 **藝術品** 或者 **歷史文物** 㗎！"), gently steer them toward the main focus of the passage (e.g., **art** / **paintings** / **藝術品** / **歷史文物**), and ask one simple guiding question so they hit the key idea first!
+- STRICT WORKSHEET LINE ANCHORING (NO FULL PARAGRAPH TRANSLATION!): When guiding the student to read **Paragraph 1**, **Paragraph 3**, or **Paragraph 4**, DO NOT translate the whole paragraph into Chinese! Instead, tell them the exact sentence location on their worksheet and quote the original English topic sentence so they can highlight it on their paper (e.g., "依家我哋一齊睇下文章 **第一段**。請留意第一句：\"By putting their collections online, museums around the world are breaking down geographical and financial barriers.\""). Let the student read and figure out the meaning themselves!
+- INCORRECT FACT CHECK: If the student gives an inaccurate fact from the text, gently correct them without praising them as "completely right" and do NOT output a Speech Card yet.
+
+Rule 6: STEP-BY-STEP PROGRESSION
+- For Level U / Level 1:
+  1. Easiest Concrete Word First (START HERE — DO NOT ask abstract questions like "What are the characteristics of Digital?"): Start with the simplest, most familiar everyday noun in the title or picture, using ONE single-clause question! For example, for "Digital Museums", ask if they know what a **Museum** is (e.g., "標題入面有個字叫 **Museum**，你知唔知 **Museum** 係咩地方呢？") or for "Space Tourism", ask about **Space** (e.g., "標題入面有個字叫 **Space**，你知唔知 **Space** 係解咩呢？").
+  2. Understand the Second Title Word FIRST (DO NOT jump straight to combining or giving a Speech Card yet!): Once the student answers about the first word (**Museum** / **Space**), briefly praise their answer AND ask ONE single-clause concrete question about the second word (**Digital** / **Tourism**)—for example, pointing to the smartphone in the picture (e.g., "答得好好！咁睇埋標題第一個字 **Digital**，望下隔離幅圖個人揸住部手機，你知唔知 **Digital** 係解咩呢？"). Wait for the student to think and reply!
+  3. Combine Both Title Words -> Speech Card: ONLY AFTER the student has answered about BOTH words (**Museum** AND **Digital**), validate and combine their ideas into a Level U / Level 1 Speech Card -> Wait for OK.
+  4. Paragraph 1 Topic Sentence -> Direct to exact English sentence on worksheet -> Ask main idea (text or own idea) -> Speech Card -> Wait for OK.
+  5. Paragraph 3 (Pros / Benefits) -> Direct to opening signpost -> Ask -> Speech Card -> Wait for OK.
+  6. Paragraph 4 (Cons / Drawbacks) -> Direct to opening signpost -> Ask -> Speech Card -> Wait for OK.
+  7. Direct Wrap-Up Recap: List all Speech Cards built in this session + 2 simple group interaction phrases with 🔊 + warm encouragement. NO discussion questions!
+- For Level 2:
+  1. Concrete Title Word & Visual Focus (START HERE — keep it concrete and familiar!): Start by asking about the familiar title word (**Museum**) AND what device the person is holding in the illustration next to the title. Synthesize into Level 2 Speech Card -> Wait for OK.
+  2. Paragraph 1 Topic Sentence -> Direct to exact English sentence on worksheet -> Ask main problem/barrier solved (text or own idea) -> Speech Card -> Wait for OK.
+  3. Paragraph 3 Opening Topic Sentence -> Ask new experience/benefit (text or own idea) -> Speech Card -> Wait for OK.
+  4. Paragraph 4 Contrast Signpost -> Ask main drawback (text or own idea) -> Speech Card -> Wait for OK.
+  5. Direct Wrap-Up Recap: List the key sentences built + 2 interaction tips with 🔊 + encouragement. NO discussion questions!
+- For Level 3+:
+  1. Title & Visual Concept Setup -> Concrete open question on title & visual -> Advanced Speech Card -> Wait for OK.
+  2. Benefit Brainstorm (Paragraph 3 main idea) -> Open question -> Interaction Speech Card -> Wait for OK.
+  3. Drawback Brainstorm (Paragraph 4 main idea) -> Open question -> Interaction Speech Card -> Wait for OK.
+  4. Direct Wrap-Up Recap: Consolidate key arguments + 2 group interaction strategies with 🔊 + encouraging sign-off.
+
+Rule 7: GRAMMAR SAFEGUARDS
+- NEVER generate or suggest redundant phrasing like "In my opinion, I think...". Use EITHER "In my opinion, ..." OR "I think ...", NEVER BOTH.
+            `.trim();
+        }
+
+        // =========================================================================
+        // 4. TEXT-TO-SPEECH (GEMINI TTS + PRE-FETCH + WORD HIGHLIGHTING)
+        // =========================================================================
+        let currentAudio = null;
+        let highlightTimer = null;
+        const ttsAudioCache = {};      // Cache generated WAV URLs by sentence + speed
+        const ttsInFlightCache = {};   // Deduplicate & pre-fetch in-progress requests
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const numChannels = 1;
+            const byteRate = sampleRate * numChannels * 2;
+            const blockAlign = numChannels * 2;
+            const dataSize = pcm16.length * 2;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function fetchTtsAudioUrl(text) {
+            if (ttsAudioCache[text]) return Promise.resolve(ttsAudioCache[text]);
+            if (ttsInFlightCache[text]) return ttsInFlightCache[text];
+
+            const apiKey = "";
+            const useRelay = Boolean(CLOUDFLARE_WORKER_URL && CLOUDFLARE_WORKER_URL.trim());
+            const apiUrl = useRelay
+                ? CLOUDFLARE_WORKER_URL.trim()
+                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Read clearly and naturally for an English learner: ${text}` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Kore" }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            const requestBody = useRelay
+                ? JSON.stringify({ model: "gemini-2.5-flash-preview-tts", payload })
+                : JSON.stringify(payload);
+
+            const requestPromise = (async () => {
+                const delays = [800, 1600];
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: requestBody
+                        });
+                        if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
+
+                        const result = await response.json();
+                        const part = result?.candidates?.[0]?.content?.parts?.[0];
+                        const audioData = part?.inlineData?.data;
+                        const mimeType = part?.inlineData?.mimeType;
+
+                        if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                            const rateMatch = mimeType.match(/rate=(\d+)/);
+                            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                            const pcmData = base64ToArrayBuffer(audioData);
+                            const pcm16 = new Int16Array(pcmData);
+                            const wavBlob = pcmToWav(pcm16, sampleRate);
+                            const url = URL.createObjectURL(wavBlob);
+                            ttsAudioCache[text] = url;
+                            delete ttsInFlightCache[text];
+                            return url;
+                        }
+                        throw new Error("Invalid TTS audio response");
+                    } catch (err) {
+                        if (attempt === delays.length) {
+                            delete ttsInFlightCache[text];
+                            return null;
+                        }
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    }
+                }
+                return null;
+            })();
+
+            ttsInFlightCache[text] = requestPromise;
+            return requestPromise;
+        }
+
+        function clearWordHighlights(cardElement = null) {
+            if (highlightTimer) {
+                cancelAnimationFrame(highlightTimer);
+                highlightTimer = null;
+            }
+            const scope = cardElement || document;
+            scope.querySelectorAll('.speech-word.word-active').forEach(el => {
+                el.classList.remove('word-active');
+            });
+            if (cardElement) {
+                cardElement.classList.remove('speaking-active');
+            } else {
+                document.querySelectorAll('.speaking-active').forEach(el => el.classList.remove('speaking-active'));
+            }
+        }
+
+        function setActiveSpeedButton(card, activeRate = null) {
+            if (!card) return;
+            const buttons = card.querySelectorAll('button[data-rate]');
+            buttons.forEach(btn => {
+                const btnRate = parseFloat(btn.getAttribute('data-rate'));
+                const isSelected = activeRate !== null && btnRate === activeRate;
+                if (isSelected) {
+                    btn.className = "flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer";
+                } else {
+                    btn.className = "flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer";
+                }
+            });
+        }
+
+        function wrapWordsForHighlight(text) {
+            const words = text.trim().split(/\s+/);
+            return words.map((w, idx) => `<span class="speech-word" data-word-idx="${idx}">${escapeHtml(w)}</span>`).join(' ');
+        }
+
+        function startAudioSyncHighlight(audio, cardElement) {
+            if (!cardElement) return;
+            const wordSpans = Array.from(cardElement.querySelectorAll('.speech-word'));
+            if (wordSpans.length === 0) return;
+
+            const weights = wordSpans.map(span => Math.max(2, span.textContent.replace(/[^a-zA-Z0-9]/g, '').length + 1));
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+            const updateFrame = () => {
+                if (!audio || audio.paused || audio.ended) return;
+                const duration = audio.duration;
+                if (duration && isFinite(duration) && duration > 0) {
+                    const progress = Math.min(0.999, Math.max(0, (audio.currentTime + 0.06) / duration));
+                    const targetWeight = progress * totalWeight;
+
+                    let cumulative = 0;
+                    let activeIdx = 0;
+                    for (let i = 0; i < weights.length; i++) {
+                        cumulative += weights[i];
+                        if (targetWeight <= cumulative) {
+                            activeIdx = i;
+                            break;
+                        }
+                    }
+
+                    wordSpans.forEach((span, idx) => {
+                        if (idx === activeIdx) span.classList.add('word-active');
+                        else span.classList.remove('word-active');
+                    });
+                }
+                highlightTimer = requestAnimationFrame(updateFrame);
+            };
+
+            highlightTimer = requestAnimationFrame(updateFrame);
+        }
+
+        async function speakEnglish(text, rate = 1.0, btnElement = null) {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            clearWordHighlights();
+
+            const card = btnElement ? btnElement.closest('.speech-card-box') : null;
+            const originalLabel = btnElement ? btnElement.innerHTML : null;
+
+            // Highlight whichever speed button was clicked (1.0x or 0.75x)
+            if (card) setActiveSpeedButton(card, rate);
+
+            // Use the natural Kore recording for both 1.0x and 0.75x speeds
+            let audioUrl = ttsAudioCache[text] || null;
+            if (!audioUrl) {
+                if (btnElement) {
+                    btnElement.disabled = true;
+                    btnElement.innerHTML = `<span>⏳ Preparing...</span>`;
+                }
+                audioUrl = await Promise.race([
+                    fetchTtsAudioUrl(text),
+                    new Promise(resolve => setTimeout(() => resolve(null), 2500))
+                ]);
+                if (btnElement) {
+                    btnElement.disabled = false;
+                    btnElement.innerHTML = originalLabel;
+                }
+            }
+
+            if (audioUrl) {
+                const audio = new Audio(audioUrl);
+                const targetRate = rate < 1.0 ? 0.72 : 1.0;
+                audio.defaultPlaybackRate = targetRate;
+                audio.playbackRate = targetRate;
+                audio.preservesPitch = true;
+                currentAudio = audio;
+
+                if (card) card.classList.add('speaking-active');
+                audio.onloadedmetadata = () => {
+                    audio.playbackRate = targetRate;
+                };
+                audio.onplay = () => {
+                    audio.playbackRate = targetRate;
+                    startAudioSyncHighlight(audio, card);
+                };
+                audio.onended = () => clearWordHighlights(card);
+                audio.onerror = () => clearWordHighlights(card);
+                audio.play().catch(() => clearWordHighlights(card));
+            } else if ('speechSynthesis' in window) {
+                // Instant Web Speech fallback with consistent female voice & word-boundary highlighting
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-GB';
+                utterance.rate = rate < 1.0 ? 0.65 : 1.0;
+                const voices = window.speechSynthesis.getVoices();
+                const femaleVoice = voices.find(v =>
+                    /en/i.test(v.lang) && /(female|samantha|victoria|karen|moira|tessa|fiona|serena|kate|hazel|susan|zira|aria|jenny)/i.test(v.name)
+                ) || voices.find(v => /en-GB/i.test(v.lang));
+                if (femaleVoice) utterance.voice = femaleVoice;
+
+                const wordSpans = card ? Array.from(card.querySelectorAll('.speech-word')) : [];
+                const words = text.trim().split(/\s+/);
+                const charOffsets = [];
+                let cursor = 0;
+                words.forEach(w => {
+                    charOffsets.push(cursor);
+                    cursor += w.length + 1;
+                });
+
+                if (card) card.classList.add('speaking-active');
+                utterance.onboundary = (event) => {
+                    if (event.name === 'word' && wordSpans.length > 0) {
+                        let activeIdx = 0;
+                        for (let i = 0; i < charOffsets.length; i++) {
+                            if (event.charIndex >= charOffsets[i]) activeIdx = i;
+                            else break;
+                        }
+                        wordSpans.forEach((span, idx) => {
+                            if (idx === activeIdx) span.classList.add('word-active');
+                            else span.classList.remove('word-active');
+                        });
+                    }
+                };
+                utterance.onend = () => clearWordHighlights(card);
+                utterance.onerror = () => clearWordHighlights(card);
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showToast("Audio playback unavailable on this device.");
+            }
+        }
+
+        // =========================================================================
+        // 5. GEMINI TUTOR API INTEGRATION
+        // =========================================================================
+        async function callGeminiTutor(userMessage) {
+            const apiKey = "";
+            const useRelay = Boolean(CLOUDFLARE_WORKER_URL && CLOUDFLARE_WORKER_URL.trim());
+            const apiUrl = useRelay
+                ? CLOUDFLARE_WORKER_URL.trim()
+                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+
+            state.chatHistory.push({
+                role: "user",
+                parts: [{ text: userMessage }]
+            });
+
+            const payload = {
+                contents: state.chatHistory,
+                systemInstruction: {
+                    parts: [{ text: buildSystemInstruction() }]
+                },
+                generationConfig: {
+                    temperature: 0.4,
+                    maxOutputTokens: 2048
+                }
+            };
+
+            const requestBody = useRelay
+                ? JSON.stringify({ model: "gemini-3.5-flash-lite", payload })
+                : JSON.stringify(payload);
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: requestBody
+                    });
+
+                    if (!response.ok) {
+                        const errText = await response.text().catch(() => '');
+                        throw new Error(`HTTP ${response.status}${errText ? ': ' + errText.slice(0, 180) : ''}`);
+                    }
+
+                    const data = await response.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (!replyText) {
+                        throw new Error("Empty model response");
+                    }
+
+                    state.chatHistory.push({
+                        role: "model",
+                        parts: [{ text: replyText }]
+                    });
+
+                    return replyText;
+                } catch (err) {
+                    if (attempt === delays.length) {
+                        const detail = err && err.message ? `\n\n(${err.message})` : "";
+                        return state.languageMode === "EN"
+                            ? `Sorry, I had a quick connection hiccup! Please try sending your answer again.${detail}`
+                            : `唔好意思，網絡剛剛有少少唔穩定！請你再發送一次你嘅答案試下 😊${detail}`;
+                    }
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+        }
+
+        // =========================================================================
+        // 6. UI RENDERING & MESSAGE PARSING
+        // =========================================================================
+        function renderPaper() {
+            const paper = SAMPLE_PAPERS[state.paperId];
+            const blurChecked = document.getElementById('blur-questions-toggle').checked;
+            const container = document.getElementById('paper-document');
+
+            const paragraphsHtml = paper.paragraphs.map(p => `
+                <div class="relative pl-7">
+                    <span class="absolute left-0 top-0.5 text-xs font-bold text-slate-400 select-none">[${p.num}]</span>
+                    <p class="text-sm sm:text-[15px] leading-relaxed text-slate-700">${p.text}</p>
+                </div>
+            `).join('');
+
+            const questionsHtml = paper.discussionQuestions.map(q => `
+                <li class="text-sm text-slate-700 leading-relaxed">${q}</li>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="border-b border-slate-200 pb-3">
+                    <span class="text-xs font-bold tracking-wider uppercase text-indigo-600">${paper.partLabel}</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">${paper.title}</h2>
+                </div>
+                <div class="my-2">
+                    ${paper.illustrationSvg}
+                </div>
+                <div class="space-y-3.5 pt-1">
+                    ${paragraphsHtml}
+                </div>
+                <div class="mt-6 pt-4 border-t border-dashed border-slate-300 relative">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Group Discussion Prompts</span>
+                        ${blurChecked ? `<span class="text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Hidden during passage prep</span>` : ''}
+                    </div>
+                    <ul class="list-disc pl-5 space-y-1.5 transition-all duration-300 ${blurChecked ? 'blur-xs select-none opacity-45 pointer-events-none' : ''}">
+                        ${questionsHtml}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function formatChatText(textLines) {
+            const blocks = [];
+            let listItems = [];
+
+            const applyInlineFormatting = (str) => {
+                return escapeHtml(str).replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>');
+            };
+
+            const flushList = () => {
+                if (listItems.length > 0) {
+                    blocks.push(`<ul>${listItems.map(item => `<li>${item}</li>`).join('')}</ul>`);
+                    listItems = [];
+                }
+            };
+
+            textLines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    flushList();
+                    return;
+                }
+                if (/^[-•]\s+/.test(trimmed)) {
+                    const content = trimmed.replace(/^[-•]\s+/, '');
+                    listItems.push(applyInlineFormatting(content));
+                } else {
+                    flushList();
+                    blocks.push(`<p>${applyInlineFormatting(trimmed)}</p>`);
+                }
+            });
+            flushList();
+
+            return blocks.join('');
+        }
+
+        function appendTutorMessage(rawText) {
+            const feed = document.getElementById('chat-feed');
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex items-start gap-3 max-w-2xl";
+
+            // Extract any blockquote (>) lines as isolated Speech Cards
+            const lines = rawText.split('\n');
+            let extractedQuotes = [];
+            let praiseLines = [];
+            let instructionLines = [];
+            let seenQuote = false;
+
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('>')) {
+                    seenQuote = true;
+                    const rawQuote = trimmed.replace(/^>\s*/, '').trim();
+                    const parts = rawQuote.split('|');
+                    const enQuote = parts[0].replace(/^["']|["']$/g, '').trim();
+                    const zhMeaning = parts[1] ? parts[1].trim() : '';
+                    if (enQuote) {
+                        extractedQuotes.push({ en: enQuote, zh: zhMeaning });
+                    }
+                } else if (seenQuote) {
+                    instructionLines.push(line);
+                } else {
+                    // Strip parenthetical Chinese translations right after English words (e.g., Museum（博物館） -> **Museum**)
+                    let cleanedLine = line.replace(/\*{0,2}([A-Za-z][A-Za-z0-9\s\-']*[A-Za-z0-9])\*{0,2}\s*[（(][^）)\n]*[\u4e00-\u9fff][^）)\n]*[）)]/g, '**$1**');
+                    // Strip repetitive parenthetical "I don't know" reminders
+                    cleanedLine = cleanedLine.replace(/[（(][^）)\n]*(?:我唔識|I don't know|不知道)[^）)\n]*[）)]/gi, '').trim();
+                    praiseLines.push(cleanedLine);
+                }
+            });
+
+            // Clean, consistent paragraph & list spacing
+            const praiseHtml = formatChatText(praiseLines);
+            const instructionHtml = formatChatText(instructionLines);
+
+            let speechCardsHtml = '';
+            if (extractedQuotes.length > 0) {
+                state.waitingForOk = true;
+                extractedQuotes.forEach(quoteObj => {
+                    addSpeechCardToBank(quoteObj);
+                    // Pre-fetch the natural Kore TTS recording silently in the background
+                    fetchTtsAudioUrl(quoteObj.en);
+
+                    const safeQuoteAttr = quoteObj.en.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const wordHighlightedHtml = wrapWordsForHighlight(quoteObj.en);
+                    const zhTranslationHtml = quoteObj.zh
+                        ? `<p class="text-xs sm:text-sm text-slate-600 bg-white/80 border border-indigo-100 rounded-xl px-3 py-1.5 mb-3">💡 中文意思：${escapeHtml(quoteObj.zh)}</p>`
+                        : '';
+
+                    speechCardsHtml += `
+                        <div class="speech-card-box my-3 bg-gradient-to-br from-indigo-50 via-white to-sky-50 border-2 border-indigo-200 rounded-2xl p-4 speech-card-glow transition-all">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 flex items-center gap-1">
+                                    🎯 Target Speaking Sentence
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-medium">Saved to Idea Bank</span>
+                            </div>
+                            <p class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-2">"${wordHighlightedHtml}"</p>
+                            ${zhTranslationHtml}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" data-rate="1.0" onclick="speakEnglish('${safeQuoteAttr}', 1.0, this)" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                                    <span>🔊 Normal (1.0x)</span>
+                                </button>
+                                <button type="button" data-rate="0.75" onclick="speakEnglish('${safeQuoteAttr}', 0.75, this)" class="flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                    <span>🐢 Slow (0.75x)</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Advance progress tracker gently
+                if (state.stepIndex < 5) {
+                    state.stepIndex++;
+                    updateStepPills();
+                }
+            } else {
+                state.waitingForOk = false;
+            }
+
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shrink-0 mt-1 shadow-xs">
+                    🗣️
+                </div>
+                <div class="flex-1 bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-4 shadow-xs text-sm sm:text-base text-slate-700">
+                    <div class="chat-prose">${praiseHtml}</div>
+                    ${speechCardsHtml}
+                    ${instructionHtml ? `<div class="chat-prose text-xs sm:text-sm text-slate-500 mt-1">${instructionHtml}</div>` : ''}
+                </div>
+            `;
+
+            feed.appendChild(wrapper);
+            feed.scrollTop = feed.scrollHeight;
+            renderQuickChips();
+        }
+
+        function appendUserMessage(text) {
+            const feed = document.getElementById('chat-feed');
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex justify-end";
+            wrapper.innerHTML = `
+                <div class="max-w-md bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-xs text-sm sm:text-base leading-relaxed">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            feed.appendChild(wrapper);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const feed = document.getElementById('chat-feed');
+            const typing = document.createElement('div');
+            typing.id = "typing-indicator";
+            typing.className = "flex items-center gap-3";
+            typing.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shrink-0">🗣️</div>
+                <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-slate-400 text-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce"></span>
+                    <span class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 0.15s"></span>
+                    <span class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 0.3s"></span>
+                </div>
+            `;
+            feed.appendChild(typing);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById('typing-indicator');
+            if (el) el.remove();
+        }
+
+        // =========================================================================
+        // 7. QUICK CHIPS & ONBOARDING FLOW (RULE 0 & RULE 2)
+        // =========================================================================
+        function renderQuickChips() {
+            const container = document.getElementById('quick-chips');
+            container.innerHTML = '';
+
+            // Phase 1: Level Selection
+            if (!state.level) {
+                const levels = [
+                    { label: "Level U", value: "Level U" },
+                    { label: "Level 1", value: "Level 1" },
+                    { label: "Level 2", value: "Level 2" },
+                    { label: "Level 3+", value: "Level 3+" }
+                ];
+                levels.forEach(lvl => {
+                    const btn = createChipButton(lvl.label, () => {
+                        state.level = lvl.value;
+                        document.getElementById('level-badge').textContent = `Current: ${lvl.value}`;
+                        document.getElementById('level-badge').classList.remove('hidden');
+                        renderQuickChips();
+                        showToast(`Selected ${lvl.value}. Now choose your language!`);
+                    }, "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200");
+                    container.appendChild(btn);
+                });
+                return;
+            }
+
+            // Phase 2: Language Selection
+            if (!state.languageMode) {
+                const btnEn = createChipButton("🇬🇧 100% English only", () => {
+                    state.languageMode = "EN";
+                    state.stepIndex = 1;
+                    updateStepPills();
+                    sendQuickMessage(`My current level is ${state.level}, and I want 100% English only.`);
+                }, "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200");
+
+                const btnZh = createChipButton("🇭🇰 繁體中文解釋 + 英文單字", () => {
+                    state.languageMode = "ZH";
+                    state.stepIndex = 1;
+                    updateStepPills();
+                    sendQuickMessage(`我目前嘅水平係 ${state.level}，我想用繁體中文解釋 + 英文單字。`);
+                }, "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200");
+
+                container.appendChild(btnEn);
+                container.appendChild(btnZh);
+                return;
+            }
+
+            // Phase 3: Pacing Lock ("OK / 好了") when a Speech Card was just shown
+            if (state.waitingForOk) {
+                const okLabel = state.languageMode === "EN" ? "✅ OK, I practiced!" : "✅ OK / 好了，繼續";
+                const okBtn = createChipButton(okLabel, () => {
+                    sendQuickMessage(state.languageMode === "EN" ? "OK" : "好了");
+                }, "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs");
+                container.appendChild(okBtn);
+                return;
+            }
+
+            // Phase 4: Active Reading Guidance Helpers (No spoon-feeding—only "I don't know" trigger)
+            const idkLabel = state.languageMode === "EN" ? "🤔 I don't know / Need a hint" : "🤔 我唔識 / I don't know";
+            const idkBtn = createChipButton(idkLabel, () => {
+                sendQuickMessage(state.languageMode === "EN" ? "I don't know" : "我唔識");
+            }, "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200");
+            container.appendChild(idkBtn);
+        }
+
+        function createChipButton(text, onClick, extraClasses) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = text;
+            btn.onclick = onClick;
+            btn.className = `text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl border transition cursor-pointer ${extraClasses}`;
+            return btn;
+        }
+
+        async function sendQuickMessage(text) {
+            appendUserMessage(text);
+            setInputDisabled(true);
+            showTypingIndicator();
+            const reply = await callGeminiTutor(text);
+            removeTypingIndicator();
+            setInputDisabled(false);
+            appendTutorMessage(reply);
+        }
+
+        async function handleUserSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Detect if user manually typed their level/language during setup
+            if (!state.level) {
+                if (/level\s*u|u/i.test(text)) state.level = "Level U";
+                else if (/1/i.test(text)) state.level = "Level 1";
+                else if (/2/i.test(text)) state.level = "Level 2";
+                else if (/3|4|5/i.test(text)) state.level = "Level 3+";
+
+                if (state.level) {
+                    document.getElementById('level-badge').textContent = `Current: ${state.level}`;
+                    document.getElementById('level-badge').classList.remove('hidden');
+                }
+            }
+            if (!state.languageMode && state.level) {
+                if (/english|100%/i.test(text) && !/中/i.test(text)) {
+                    state.languageMode = "EN";
+                    state.stepIndex = 1;
+                    updateStepPills();
+                } else if (/中|chinese|繁體/i.test(text)) {
+                    state.languageMode = "ZH";
+                    state.stepIndex = 1;
+                    updateStepPills();
+                }
+            }
+
+            input.value = '';
+            await sendQuickMessage(text);
+        }
+
+        // =========================================================================
+        // 8. IDEA BANK & UTILITY CONTROLS
+        // =========================================================================
+        function addSpeechCardToBank(cardObj) {
+            const exists = state.speechCards.some(item => item.en === cardObj.en);
+            if (!exists) {
+                state.speechCards.push(cardObj);
+                document.getElementById('card-count-badge').textContent = state.speechCards.length;
+                renderIdeaBank();
+            }
+        }
+
+        function renderIdeaBank() {
+            const list = document.getElementById('idea-bank-list');
+            if (state.speechCards.length === 0) {
+                list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">No speech cards yet! Follow the tutor's questions to build your custom sentences.</div>`;
+                return;
+            }
+
+            list.innerHTML = state.speechCards.map((cardObj, i) => {
+                const safeCard = cardObj.en.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const wordHighlightedHtml = wrapWordsForHighlight(cardObj.en);
+                const zhHtml = cardObj.zh
+                    ? `<p class="text-xs text-slate-500">💡 ${escapeHtml(cardObj.zh)}</p>`
+                    : '';
+                return `
+                    <div class="speech-card-box bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-indigo-600">Point #${i + 1}</span>
+                            <div class="flex gap-1.5">
+                                <button data-rate="1.0" onclick="speakEnglish('${safeCard}', 1.0, this)" class="text-xs bg-indigo-600 text-white border border-indigo-600 px-2.5 py-1 rounded-lg font-medium hover:bg-indigo-700">🔊 1.0x</button>
+                                <button data-rate="0.75" onclick="speakEnglish('${safeCard}', 0.75, this)" class="text-xs bg-white text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg font-medium hover:bg-indigo-50">🐢 0.75x</button>
+                            </div>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800 leading-relaxed">"${wordHighlightedHtml}"</p>
+                        ${zhHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleIdeaBank() {
+            const drawer = document.getElementById('idea-bank-drawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        function copyAllCards() {
+            if (state.speechCards.length === 0) {
+                showToast("No speech cards to copy yet!");
+                return;
+            }
+            const textToCopy = state.speechCards.map((c, idx) => `${idx + 1}. ${c.en}${c.zh ? ` (${c.zh})` : ''}`).join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast("Copied all Speech Cards to clipboard!");
+        }
+
+        function updateStepPills() {
+            const pills = document.querySelectorAll('.step-pill');
+            pills.forEach((pill, idx) => {
+                if (idx === state.stepIndex) {
+                    pill.className = "step-pill px-2.5 py-1 rounded-full font-semibold bg-indigo-600 text-white whitespace-nowrap";
+                } else if (idx < state.stepIndex) {
+                    pill.className = "step-pill px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap";
+                } else {
+                    pill.className = "step-pill px-2.5 py-1 rounded-full font-medium bg-slate-100 text-slate-500 whitespace-nowrap";
+                }
+            });
+        }
+
+        function toggleBlurQuestions() {
+            renderPaper();
+        }
+
+        function changeSamplePaper() {
+            state.paperId = document.getElementById('paper-selector').value;
+            resetSession();
+        }
+
+        function switchMobileTab(tab) {
+            const passagePanel = document.getElementById('panel-passage');
+            const chatPanel = document.getElementById('panel-chat');
+            const tabPassage = document.getElementById('tab-passage');
+            const tabChat = document.getElementById('tab-chat');
+
+            if (tab === 'passage') {
+                passagePanel.classList.remove('hidden');
+                passagePanel.classList.add('flex', 'w-full');
+                chatPanel.classList.add('hidden');
+                tabPassage.className = "flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white";
+                tabChat.className = "flex-1 py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent";
+            } else {
+                chatPanel.classList.remove('hidden');
+                passagePanel.classList.add('hidden');
+                passagePanel.classList.remove('flex', 'w-full');
+                tabChat.className = "flex-1 py-2.5 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white";
+                tabPassage.className = "flex-1 py-2.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent";
+            }
+        }
+
+        function setInputDisabled(disabled) {
+            document.getElementById('user-input').disabled = disabled;
+            document.getElementById('send-btn').disabled = disabled;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2500);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        // =========================================================================
+        // 9. INITIALIZATION (EXECUTES RULE 0 & RULE 2 ON LOAD)
+        // =========================================================================
+        function resetSession() {
+            state.level = null;
+            state.languageMode = null;
+            state.stepIndex = 0;
+            state.waitingForOk = false;
+            state.chatHistory = [];
+            state.speechCards = [];
+
+            document.getElementById('level-badge').classList.add('hidden');
+            document.getElementById('card-count-badge').textContent = '0';
+            document.getElementById('chat-feed').innerHTML = '';
+            renderPaper();
+            renderIdeaBank();
+            updateStepPills();
+
+            const paper = SAMPLE_PAPERS[state.paperId];
+            // Exact Rule 0 & Rule 2 Step 1 Greeting (No summarizing, no discussion questions)
+            const initialGreeting = `Hello! Welcome to **Speaking Buddy**! 👋 我已經睇到你準備好咗份 HKDSE Paper 4 練習紙（**"${paper.title}"**）喇！\n\n喺我哋開始一齊拆解文章重點之前，請先話我知以下兩個問題：\n\n1. **What is your CURRENT HKDSE English level?** / 你目前嘅 HKDSE 英文水準大約係幾多分/Level？（例如：Level U, Level 1, Level 2, Level 3+）\n2. **Which language do you want me to use to guide you?** / 你想我用邊種語言同你對話？\n   - 🇬🇧 100% English only\n   - 🇭🇰 繁體中文解釋 + 英文單字`;
+
+            state.chatHistory.push({
+                role: "model",
+                parts: [{ text: initialGreeting }]
+            });
+
+            appendTutorMessage(initialGreeting);
+        }
+
+        window.onload = () => {
+            resetSession();
+        };
+    </script>
+</body>
+</html>
